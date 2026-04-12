@@ -32,9 +32,10 @@ const CitizenDashboard = () => {
     const fetchComplaints = async () => {
         try {
             const { data } = await complaintService.getAll();
-            setComplaints(data);
+            setComplaints(data || []);
         } catch (err) {
             console.error('Error fetching complaints:', err);
+            setComplaints([]);
         } finally {
             setFetching(false);
         }
@@ -44,7 +45,11 @@ const CitizenDashboard = () => {
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
                 (pos) => setLocation({ lat: pos.coords.latitude.toFixed(6), lng: pos.coords.longitude.toFixed(6) }),
-                (err) => console.error('Location error:', err)
+                (err) => {
+                    console.error('Location error:', err);
+                    setLocation({ lat: '0', lng: '0' }); // Default location
+                },
+                { timeout: 5000 } // 5 second timeout
             );
         }
     };
@@ -196,8 +201,24 @@ const CitizenDashboard = () => {
                             </div>
                         ) : (
                             <div style={{ height: '500px', borderRadius: '8px', overflow: 'hidden' }}>
-                                <MapContainer center={[location.lat || 13.0827, location.lng || 80.2707]} zoom={13} style={{ height: '100%', width: '100%' }}>
+                                <MapContainer 
+                                    center={[location.lat || 13.0827, location.lng || 80.2707]} 
+                                    zoom={13} 
+                                    style={{ height: '100%', width: '100%' }}
+                                    onClick={(e) => setLocation({ lat: e.latlng.lat.toFixed(6), lng: e.latlng.lng.toFixed(6) })}
+                                >
                                     <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                                    {/* Show current selected location */}
+                                    {location.lat && location.lng && (
+                                        <Marker position={[location.lat, location.lng]}>
+                                            <Popup>
+                                                <div>
+                                                    <strong>Selected Location</strong><br />
+                                                    Click map to change location
+                                                </div>
+                                            </Popup>
+                                        </Marker>
+                                    )}
                                     {complaints.map(c => (
                                         <Marker key={c.id} position={[c.lat, c.lng]}>
                                             <Popup>

@@ -27,9 +27,10 @@ const AdminDashboard = () => {
     const fetchComplaints = async () => {
         try {
             const { data } = await complaintService.getAll();
-            setComplaints(data);
+            setComplaints(data || []);
         } catch (err) {
             console.error('Error fetching complaints:', err);
+            setComplaints([]);
         } finally {
             setLoading(false);
         }
@@ -37,10 +38,15 @@ const AdminDashboard = () => {
 
     const updateComplaint = async (id, updates) => {
         try {
-            await complaintService.update(id, updates);
+            console.log('Updating complaint:', id, updates);
+            const response = await complaintService.update(id, updates);
+            console.log('Update response:', response);
             fetchComplaints();
         } catch (err) {
-            alert('Failed to update complaint');
+            console.error('Update error details:', err);
+            console.error('Error response:', err.response?.data);
+            const errorMsg = err.response?.data?.message || err.message || 'Failed to update complaint';
+            alert(`Failed to update complaint: ${errorMsg}`);
         }
     };
 
@@ -81,7 +87,7 @@ const AdminDashboard = () => {
             <div className="card" style={{ marginBottom: '2rem', display: 'flex', gap: '1rem', alignItems: 'center' }}>
                 <Filter size={18} />
                 <span>Filter Status:</span>
-                {['All', 'Pending', 'In Progress', 'Solved'].map(s => (
+                {['All', 'Pending', 'In Progress', 'Resolved', 'Rejected'].map(s => (
                     <button
                         key={s}
                         className={`btn ${filter === s ? 'btn-primary' : 'btn-secondary'}`}
@@ -125,8 +131,8 @@ const AdminDashboard = () => {
                         </thead>
                         <tbody>
                             {filteredComplaints.map(c => (
-                                <tr key={c.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                                    <td style={{ padding: '1rem' }}>#{c.id}</td>
+                                <tr key={c._id} style={{ borderBottom: '1px solid var(--border)' }}>
+                                    <td style={{ padding: '1rem' }}>#{c._id}</td>
                                     <td style={{ padding: '1rem' }}>
                                         <span style={{
                                             background: getPriorityColor(c.priorityScore),
@@ -149,7 +155,7 @@ const AdminDashboard = () => {
                                             className="form-control"
                                             style={{ padding: '0.3rem', width: '70px' }}
                                             value={c.severity}
-                                            onChange={(e) => updateComplaint(c.id, { severity: e.target.value })}
+                                            onChange={(e) => updateComplaint(c._id, { severity: e.target.value })}
                                         >
                                             {[1, 2, 3, 4, 5].map(v => <option key={v} value={v}>{v}</option>)}
                                         </select>
@@ -159,7 +165,7 @@ const AdminDashboard = () => {
                                             className="form-control"
                                             style={{ padding: '0.3rem', width: '70px' }}
                                             value={c.roadImportance}
-                                            onChange={(e) => updateComplaint(c.id, { roadImportance: e.target.value })}
+                                            onChange={(e) => updateComplaint(c._id, { roadImportance: e.target.value })}
                                         >
                                             {[1, 2, 3, 4, 5].map(v => <option key={v} value={v}>{v}</option>)}
                                         </select>
@@ -169,11 +175,12 @@ const AdminDashboard = () => {
                                             className="form-control"
                                             style={{ padding: '0.3rem', width: '120px' }}
                                             value={c.status}
-                                            onChange={(e) => updateComplaint(c.id, { status: e.target.value })}
+                                            onChange={(e) => updateComplaint(c._id, { status: e.target.value })}
                                         >
                                             <option value="Pending">Pending</option>
                                             <option value="In Progress">In Progress</option>
-                                            <option value="Solved">Solved</option>
+                                            <option value="Resolved">Resolved</option>
+                                            <option value="Rejected">Rejected</option>
                                         </select>
                                     </td>
                                 </tr>
@@ -186,10 +193,10 @@ const AdminDashboard = () => {
                     <MapContainer center={[13.0827, 80.2707]} zoom={11} style={{ height: '100%', width: '100%' }}>
                         <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                         {filteredComplaints.map(c => (
-                            <Marker key={c.id} position={[c.lat, c.lng]}>
+                            <Marker key={c._id} position={[c.lat, c.lng]}>
                                 <Popup>
                                     <div style={{ width: '200px' }}>
-                                        <h4 style={{ margin: '0 0 0.5rem 0' }}>Complaint #{c.id}</h4>
+                                        <h4 style={{ margin: '0 0 0.5rem 0' }}>Complaint #{c._id}</h4>
                                         <p>{c.description}</p>
                                         <p>Priority: <strong>{c.priorityScore}</strong></p>
                                         <p>Status: <strong>{c.status}</strong></p>
@@ -205,7 +212,7 @@ const AdminDashboard = () => {
             <div style={{ marginTop: '2rem', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem' }}>
                 <StatCard icon={<AlertTriangle color="#E63946" />} label="High Priority" value={complaints.filter(c => c.priorityScore > 3.5).length} />
                 <StatCard icon={<Clock color="#2980B9" />} label="In Progress" value={complaints.filter(c => c.status === 'In Progress').length} />
-                <StatCard icon={<CheckCircle color="#27AE60" />} label="Total Solved" value={complaints.filter(c => c.status === 'Solved').length} />
+                <StatCard icon={<CheckCircle color="#27AE60" />} label="Total Resolved" value={complaints.filter(c => c.status === 'Resolved').length} />
             </div>
         </div>
     );

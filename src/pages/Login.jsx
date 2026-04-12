@@ -17,7 +17,9 @@ const Login = () => {
             login(data.user, data.token);
             navigate(data.user.role === 'admin' ? '/admin' : '/dashboard');
         } catch (err) {
-            setError('Invalid email or password');
+            console.error('Login error:', err);
+            const errorMsg = err.response?.data?.message || 'Invalid email or password';
+            setError(errorMsg);
         }
     };
 

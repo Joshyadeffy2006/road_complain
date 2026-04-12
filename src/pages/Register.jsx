@@ -15,7 +15,9 @@ const Register = () => {
             await authService.register(email, password, role);
             navigate('/login');
         } catch (err) {
-            setError('Registration failed. Email might already be in use.');
+            console.error('Registration error:', err);
+            const errorMsg = err.response?.data?.message || 'Registration failed. Email might already be in use.';
+            setError(errorMsg);
         }
     };
 
